@@ -8,7 +8,9 @@
 	<id>officeonline</id>
 	<name>Office Online integration</name>
 	<summary>Edit office documents directly in your browser.</summary>
-	<description><![CDATA[This application can connect to an on-premise/self-hosted Microsoft Office Online Server which has added Nextcloud as a WOPI host.
+	<description><![CDATA[**Microsoft retires Office Online Server on December 31, 2026. We will fade out support for this app. Please move to [Nextcloud Office](https://apps.nextcloud.com/apps/eurooffice) (based on Euro-Office) or [Collabora Online](https://apps.nextcloud.com/apps/richdocuments). Professional support for both is available through [Nextcloud Enterprise](https://nextcloud.com/enterprise/).**
+
+	This application can connect to an on-premise/self-hosted Microsoft Office Online Server which has added Nextcloud as a WOPI host.
 
 	**Note: The cloud-based Office 365 is not supported.**
 

@@ -5,6 +5,15 @@
 -->
 # Office Online integration
 
+> [!WARNING]
+> Microsoft retires Office Online Server on December 31, 2026. After that date it gets no security updates, bug fixes or support ([announcement](https://techcommunity.microsoft.com/blog/officeeos/announcing-the-retirement-for-office-online-server/4462402)). Microsoft recommends Microsoft 365 and names no on-premises successor.
+>
+> We will fade out support for this app. For document editing in Nextcloud, please move to one of the supported options:
+> - [Nextcloud Office](https://apps.nextcloud.com/apps/eurooffice), based on Euro-Office
+> - [Collabora Online](https://apps.nextcloud.com/apps/richdocuments)
+>
+> Professional support for both is available through [Nextcloud Enterprise](https://nextcloud.com/enterprise/).
+
 [![REUSE status](https://api.reuse.software/badge/github.com/nextcloud/officeonline)](https://api.reuse.software/info/github.com/nextcloud/officeonline)
 
 ![](./screenshot.png)
