@@ -8,7 +8,6 @@
 namespace OCA\Officeonline\Hooks;
 
 use OCA\Officeonline\Db\WopiLockMapper;
-use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\Files\File;
 use OCP\Files\InvalidPathException;
 use OCP\Files\IRootFolder;
@@ -24,10 +23,6 @@ class WopiLockHooks {
 	 * @var WopiLockMapper
 	 */
 	private $lockMapper;
-	/**
-	 * @var ITimeFactory
-	 */
-	private $timeFactory;
 
 	/**
 	 * @var bool
@@ -38,10 +33,9 @@ class WopiLockHooks {
 	 */
 	private $logger;
 
-	public function __construct(IRootFolder $rootFolder, ITimeFactory $timeFactory, LoggerInterface $logger, WopiLockMapper $lockMapper) {
+	public function __construct(IRootFolder $rootFolder, LoggerInterface $logger, WopiLockMapper $lockMapper) {
 		$this->rootFolder = $rootFolder;
 		$this->lockMapper = $lockMapper;
-		$this->timeFactory = $timeFactory;
 		$this->logger = $logger;
 	}
 
@@ -53,11 +47,7 @@ class WopiLockHooks {
 		if ($node instanceof File) {
 			try {
 				$lock = $this->lockMapper->find($node->getId());
-				if (empty($lock)) {
-					return;
-				}
-				if ($lock->getValidBy() < $this->timeFactory->getTime()) {
-					$this->lockMapper->delete($lock);
+				if ($lock === null) {
 					return;
 				}
 				if (!$this->lockBypass) {

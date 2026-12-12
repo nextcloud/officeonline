@@ -8,19 +8,22 @@
 namespace OCA\Officeonline\Db;
 
 use OCP\AppFramework\Db\QBMapper;
+use OCP\AppFramework\Utility\ITimeFactory;
 use OCP\DB\QueryBuilder\IQueryBuilder;
 use OCP\IDBConnection;
 
 class WopiLockMapper extends QBMapper {
-	public function __construct(IDBConnection $db) {
+	private ITimeFactory $timeFactory;
+
+	public function __construct(IDBConnection $db, ITimeFactory $timeFactory) {
 		parent::__construct($db, 'officeonline_locks');
+		$this->timeFactory = $timeFactory;
 	}
 
 	/**
-	 * @param int $fileId
-	 * @return WopiLock
+	 * The lock held on a file. An expired lock is deleted and treated as absent.
 	 */
-	public function find(int $fileId) {
+	public function find(int $fileId): ?WopiLock {
 		$qb = $this->db->getQueryBuilder();
 
 		$qb->select('*')
@@ -29,8 +32,24 @@ class WopiLockMapper extends QBMapper {
 				$qb->expr()->eq('file_id', $qb->createNamedParameter($fileId, IQueryBuilder::PARAM_INT))
 			);
 		$items = $this->findEntities($qb);
-		$result = array_shift($items);
-		return $result;
+		/** @var WopiLock|null $lock */
+		$lock = array_shift($items);
+		if ($lock === null) {
+			return null;
+		}
+
+		$now = $this->timeFactory->getTime();
+		if ($lock->getValidBy() < $now) {
+			// Only delete if still expired, so a concurrent refresh is not lost.
+			$qb = $this->db->getQueryBuilder();
+			$qb->delete('officeonline_locks')
+				->where($qb->expr()->eq('id', $qb->createNamedParameter($lock->getId())))
+				->andWhere($qb->expr()->lt('valid_by', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT)))
+				->executeStatement();
+			return null;
+		}
+
+		return $lock;
 	}
 
 
