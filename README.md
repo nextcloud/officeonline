@@ -35,6 +35,18 @@ npm ci
 npm run dev
 ```
 
+### WOPI validator
+
+`tests/validator/run.sh` runs Microsoft's
+[WOPI validator](https://github.com/microsoft/wopi-validator-core) against the WOPI
+endpoints of a running Nextcloud with this app enabled and `wopi_allowlist` unset.
+It needs Docker. Set `OFFICEONLINE_TEST_BASE_URL` to the URL the server answers on and
+`NEXTCLOUD_ROOT` to the server checkout, or `OFFICEONLINE_IT_CONTAINER` to run against
+the Nextcloud in a container. CI fails when a test fails that isn't in
+`tests/validator/known-failures.txt`, or when a listed test no longer fails. Extra
+arguments go to the validator, e.g.
+`tests/validator/run.sh -n CheckFileWithInvalidAccessToken` runs one test without comparing.
+
 ## Installation
 
 ### Server
