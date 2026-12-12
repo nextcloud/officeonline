@@ -120,6 +120,13 @@ class Wopi extends Entity {
 		return $this->getGuestDisplayname() !== null;
 	}
 
+	/**
+	 * WOPI user ID for an anonymous editor, stable for the lifetime of the token.
+	 */
+	public function getGuestUserId(): string {
+		return 'Guest-' . substr(md5($this->getToken()), 0, 8);
+	}
+
 	public function getUserForFileAccess() {
 		if ($this->share !== null) {
 			return $this->getOwnerUid();
