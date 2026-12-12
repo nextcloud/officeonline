@@ -111,4 +111,35 @@ class WopiMapper extends QBMapper {
 
 		return $wopi;
 	}
+
+	/**
+	 * IDs of tokens that expired more than a minute ago.
+	 *
+	 * @return int[]
+	 */
+	public function getExpiredTokenIds(int $limit): array {
+		$qb = $this->db->getQueryBuilder();
+		$qb->select('id')
+			->from('officeonline_wopi')
+			->where($qb->expr()->lt('expiry', $qb->createNamedParameter($this->timeFactory->getTime() - 60, IQueryBuilder::PARAM_INT)))
+			->setMaxResults($limit);
+		$result = $qb->executeQuery();
+		$ids = array_map('intval', $result->fetchAll(\PDO::FETCH_COLUMN));
+		$result->closeCursor();
+
+		return $ids;
+	}
+
+	/**
+	 * @param int[] $ids
+	 */
+	public function deleteByIds(array $ids): void {
+		if ($ids === []) {
+			return;
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('officeonline_wopi')
+			->where($qb->expr()->in('id', $qb->createNamedParameter($ids, IQueryBuilder::PARAM_INT_ARRAY)));
+		$qb->executeStatement();
+	}
 }

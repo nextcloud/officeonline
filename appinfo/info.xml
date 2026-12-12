@@ -43,6 +43,10 @@
 		<nextcloud min-version="31" max-version="35"/>
 	</dependencies>
 
+	<background-jobs>
+		<job>OCA\Officeonline\BackgroundJob\CleanupJob</job>
+	</background-jobs>
+
 	<settings>
 		<admin>OCA\Officeonline\Settings\Admin</admin>
 		<admin-section>OCA\Officeonline\Settings\Section</admin-section>
