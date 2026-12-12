@@ -456,7 +456,7 @@ class WopiController extends Controller {
 			// OOS sends UNLOCK with GetCurrentLock-00000000-0000-0000-0000-000000000000
 			// instead of GET_LOCK it seems, so we cannot always unlock
 			$fLock = $this->lockMapper->find($wopi->getFileid());
-			if ($fLock->getValue() !== $wopiLock) {
+			if ($fLock === null || $fLock->getValue() !== $wopiLock) {
 				return new JSONResponse();
 			}
 
