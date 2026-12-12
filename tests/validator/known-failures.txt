@@ -1,0 +1,21 @@
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# WOPI validator test cases that fail today, one name per line. tests/validator/run.sh
+# fails on a failure missing here and on a name here that no longer fails.
+
+# An unknown token gets 403, the validator wants 401 or 404
+CheckFileWithInvalidAccessToken
+LockFileWithInvalidAccessToken
+UnlockFileWithInvalidAccessToken
+GetPutFileWithInvalidAccessToken
+
+# PutFile doesn't check the WOPI lock: a mismatched lock or an unlocked non-empty file is
+# written with 200 instead of refused with 409
+LockMismatchOnPutFileRequest
+PutUnlockedFileNotZeroBytes
+
+# The app doesn't verify WOPI proof keys
+ProofKeys.CurrentInvalid.OldValidSignedWithOldKey
+ProofKeys.CurrentInvalid.OldInvalid
+ProofKeys.TimestampOlderThan20Min
