@@ -12,6 +12,7 @@ namespace OCA\Officeonline\Middleware;
 use OCA\Officeonline\AppInfo\Application;
 use OCA\Officeonline\Controller\WopiController;
 use OCA\Officeonline\Db\WopiMapper;
+use OCA\Officeonline\Exception\UnknownTokenException;
 use OCA\Officeonline\Helper;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\JSONResponse;
@@ -58,12 +59,15 @@ class WOPIMiddleware extends Middleware {
 			$wopi = $this->wopiMapper->getWopiForToken($accessToken);
 
 			if ($wopi === null) {
-				throw new NotPermittedException('Unable to find a valid wopi for the given access token.');
+				throw new UnknownTokenException('Unable to find a valid wopi for the given access token.');
 			}
 
 			if ((int)$fileId !== $wopi->getFileid()) {
 				throw new NotPermittedException("Wopi token doesn't match the expected file id");
 			}
+		} catch (UnknownTokenException $e) {
+			$this->logger->debug('Rejected unknown or expired WOPI access token', [ 'exception' => $e ]);
+			throw $e;
 		} catch (\Exception $e) {
 			$this->logger->error('Failed to validate WOPI access', [ 'exception' => $e ]);
 			throw new NotPermittedException();
@@ -71,6 +75,10 @@ class WOPIMiddleware extends Middleware {
 	}
 
 	public function afterException($controller, $methodName, \Exception $exception): Response {
+		if ($exception instanceof UnknownTokenException && $controller instanceof WopiController) {
+			return new JSONResponse([], Http::STATUS_UNAUTHORIZED);
+		}
+
 		if ($exception instanceof NotPermittedException && $controller instanceof WopiController) {
 			return new JSONResponse([], Http::STATUS_FORBIDDEN);
 		}
