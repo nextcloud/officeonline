@@ -724,7 +724,7 @@ class WopiController extends Controller {
 					if ($fLock !== null && $lck !== $fLock->getValue()) {
 						$result = new JSONResponse([], Http::STATUS_CONFLICT);
 						$result->addHeader('X-WOPI-Lock', $fLock->getValue());
-						return result;
+						return $result;
 					}
 					$suggested = $this->request->getHeader('X-WOPI-RequestedName');
 
