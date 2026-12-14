@@ -51,4 +51,21 @@ class WopiLockMapper extends QBMapper {
 
 		return $this->findEntities($qb);
 	}
+
+	/**
+	 * Delete the given locks if they are still expired, so a lock refreshed
+	 * since it was read is kept.
+	 *
+	 * @param string[] $ids
+	 */
+	public function deleteExpiredByIds(array $ids, int $before): void {
+		if ($ids === []) {
+			return;
+		}
+		$qb = $this->db->getQueryBuilder();
+		$qb->delete('officeonline_locks')
+			->where($qb->expr()->in('id', $qb->createNamedParameter($ids, IQueryBuilder::PARAM_STR_ARRAY)))
+			->andWhere($qb->expr()->lt('valid_by', $qb->createNamedParameter($before, IQueryBuilder::PARAM_INT)));
+		$qb->executeStatement();
+	}
 }
