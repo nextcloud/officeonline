@@ -46,6 +46,8 @@ the Nextcloud in a container. CI fails when a test fails that isn't in
 `tests/validator/known-failures.txt`, or when a listed test no longer fails. Extra
 arguments go to the validator, e.g.
 `tests/validator/run.sh -n CheckFileWithInvalidAccessToken` runs one test without comparing.
+The setup is a frozen copy of the one in [nextcloud/office](https://github.com/nextcloud/office/pull/259),
+where the maintained version lives.
 
 ## Installation
 

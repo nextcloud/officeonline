@@ -4,6 +4,10 @@
 #
 # Runs Microsoft's WOPI validator against a running Nextcloud with this app enabled
 # and no wopi_allowlist set, then compares the result with known-failures.txt.
+#
+# Frozen copy of nextcloud/office's validator setup (https://github.com/nextcloud/office/pull/259),
+# which is the maintained version. Not kept in sync, as officeonline retires along with OOS.
+#
 # Needs Docker. Environment:
 #   OFFICEONLINE_IT_CONTAINER   run against the Nextcloud in this container instead of
 #                               this host
