@@ -98,6 +98,25 @@ class WopiLockMapperTest extends TestCase {
 		$this->assertSame(0, $this->countLocks());
 	}
 
+	public function testFindKeepsLockRefreshedBeforeTheDelete(): void {
+		$lock = $this->insertLock($this->now - 1);
+		/** @var ITimeFactory&MockObject $time */
+		$time = $this->createMock(ITimeFactory::class);
+		// find() reads the clock after loading the row, so refresh it right then.
+		$time->method('getTime')->willReturnCallback(function () use ($lock): int {
+			$lock->setValidBy($this->now + 1800);
+			$this->mapper->update($lock);
+			return $this->now;
+		});
+		$mapper = new WopiLockMapper(Server::get(IDBConnection::class), $time);
+
+		$found = $mapper->find(self::FILE_ID);
+
+		$this->assertNotNull($found);
+		$this->assertSame($this->now + 1800, $found->getValidBy());
+		$this->assertSame(1, $this->countLocks());
+	}
+
 	public function testExpiredLockDoesNotBlockNewLock(): void {
 		$this->insertLock($this->now - 1, 'lock-a');
 

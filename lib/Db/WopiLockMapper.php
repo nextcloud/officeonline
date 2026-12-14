@@ -40,12 +40,10 @@ class WopiLockMapper extends QBMapper {
 
 		$now = $this->timeFactory->getTime();
 		if ($lock->getValidBy() < $now) {
-			// Only delete if still expired, so a concurrent refresh is not lost.
-			$qb = $this->db->getQueryBuilder();
-			$qb->delete('officeonline_locks')
-				->where($qb->expr()->eq('id', $qb->createNamedParameter($lock->getId())))
-				->andWhere($qb->expr()->lt('valid_by', $qb->createNamedParameter($now, IQueryBuilder::PARAM_INT)))
-				->executeStatement();
+			if ($this->deleteExpiredByIds([$lock->getId()], $now) === 0) {
+				// Refreshed or removed since it was read
+				return $this->find($fileId);
+			}
 			return null;
 		}
 
@@ -76,15 +74,16 @@ class WopiLockMapper extends QBMapper {
 	 * since it was read is kept.
 	 *
 	 * @param string[] $ids
+	 * @return int the number of deleted locks
 	 */
-	public function deleteExpiredByIds(array $ids, int $before): void {
+	public function deleteExpiredByIds(array $ids, int $before): int {
 		if ($ids === []) {
-			return;
+			return 0;
 		}
 		$qb = $this->db->getQueryBuilder();
 		$qb->delete('officeonline_locks')
 			->where($qb->expr()->in('id', $qb->createNamedParameter($ids, IQueryBuilder::PARAM_STR_ARRAY)))
 			->andWhere($qb->expr()->lt('valid_by', $qb->createNamedParameter($before, IQueryBuilder::PARAM_INT)));
-		$qb->executeStatement();
+		return $qb->executeStatement();
 	}
 }
