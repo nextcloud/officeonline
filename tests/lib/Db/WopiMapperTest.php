@@ -85,6 +85,21 @@ class WopiMapperTest extends TestCase {
 		$this->assertCount(1, $this->mapper->getExpiredTokenIds(1));
 	}
 
+	public function testGetWopiForTokenRejectsExpiredTokenWithoutDeletingRows(): void {
+		$expired = $this->insertToken($this->now - 3600);
+		$otherExpired = $this->insertToken($this->now - 3600);
+
+		$this->assertNull($this->mapper->getWopiForToken($expired->getToken()));
+		$this->assertTrue($this->exists($expired));
+		$this->assertTrue($this->exists($otherExpired));
+	}
+
+	public function testGetWopiForTokenReturnsValidToken(): void {
+		$valid = $this->insertToken($this->now + 3600);
+
+		$this->assertSame($valid->getId(), $this->mapper->getWopiForToken($valid->getToken())->getId());
+	}
+
 	public function testDeleteByIdsRemovesOnlyTheGivenTokens(): void {
 		$expired = $this->insertToken($this->now - 3600);
 		$valid = $this->insertToken($this->now + 3600);

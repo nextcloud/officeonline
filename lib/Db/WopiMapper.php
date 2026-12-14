@@ -103,9 +103,6 @@ class WopiMapper extends QBMapper {
 		$wopi = Wopi::fromRow($row);
 
 		if ($wopi->getExpiry() < $this->timeFactory->getTime()) {
-			$qb = $this->db->getQueryBuilder();
-			$qb->delete('officeonline_wopi')->where($qb->expr()->lt('expiry',
-				$qb->createNamedParameter($this->timeFactory->getTime(), IQueryBuilder::PARAM_INT)))->executeStatement();
 			return null;
 		}
 
