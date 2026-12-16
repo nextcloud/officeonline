@@ -68,7 +68,7 @@ class WopiControllerTest extends TestCase {
 
 		// IUserFolder only exists on newer servers
 		$userFolder = $this->createMock(interface_exists(IUserFolder::class) ? IUserFolder::class : Folder::class);
-		$userFolder->method('getById')->with(42)->willReturn([$this->createMock(File::class)]);
+		$userFolder->method('getFirstNodeById')->with(42)->willReturn($this->createMock(File::class));
 		$rootFolder = $this->createMock(IRootFolder::class);
 		$rootFolder->method('getUserFolder')->willReturn($userFolder);
 
