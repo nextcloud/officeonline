@@ -32,7 +32,7 @@ class SettingsControllerTest extends TestCase {
 		parent::setUp();
 		$appConfig = $this->createMock(AppConfig::class);
 		$appConfig->method('getAppValue')
-			->willReturnCallback(fn (string $key): string => $this->stored[$key] ?? '');
+			->willReturnCallback(fn (string $key): ?string => $this->stored[$key] ?? null);
 		$appConfig->method('setAppValue')
 			->willReturnCallback(function (string $key, string $value): void {
 				$this->stored[$key] = $value;
@@ -50,7 +50,7 @@ class SettingsControllerTest extends TestCase {
 	}
 
 	public function testOnlyChangedKeysAreLogged(): void {
-		$this->stored = ['wopi_url' => 'https://old.example.com', 'disable_certificate_verification' => ''];
+		$this->stored = ['wopi_url' => 'https://old.example.com'];
 		$events = [];
 		$this->eventDispatcher->expects($this->once())
 			->method('dispatchTyped')

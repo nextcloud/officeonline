@@ -31,7 +31,7 @@ With the _Auditing / Logging_ app enabled, these actions are written to the audi
 
 | Operation | Logged when |
 |---|---|
-| `officeonline.admin_settings.updated` | Admin settings are saved; the names of the changed settings, the server URL and whether certificate verification is disabled are logged |
+| `officeonline.admin_settings.updated` | An admin setting's value changes; the names of the changed settings, the server URL and whether certificate verification is disabled are logged |
 
 ## Development setup
 

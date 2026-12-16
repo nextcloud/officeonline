@@ -145,7 +145,7 @@ class SettingsController extends Controller {
 	 * Stores the value and returns whether it differs from the stored one.
 	 */
 	private function updateAppValue(string $key, string $value): bool {
-		$changed = $this->appConfig->getAppValue($key) !== $value;
+		$changed = ($this->appConfig->getAppValue($key) ?? '') !== $value;
 		$this->appConfig->setAppValue($key, $value);
 		return $changed;
 	}
