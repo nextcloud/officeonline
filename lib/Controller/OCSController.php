@@ -23,7 +23,7 @@ class OCSController extends \OCP\AppFramework\OCSController {
 		string $appName,
 		IRequest $request,
 		private IRootFolder $rootFolder,
-		private string $userId,
+		private ?string $userId,
 		private DirectMapper $directMapper,
 		private IURLGenerator $urlGenerator,
 		private TemplateManager $manager,

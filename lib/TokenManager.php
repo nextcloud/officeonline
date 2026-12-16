@@ -46,11 +46,10 @@ class TokenManager {
 	public function getToken(string $fileId, ?string $shareToken = null, ?string $editoruid = null, bool $direct = false, bool $isRemoteToken = false): array {
 		[$fileId, , $version] = Helper::parseFileId($fileId);
 		$owneruid = null;
+		$userFolder = null;
 		$hideDownload = false;
 		// if the user is not logged-in do use the sharers storage
 		if ($shareToken !== null) {
-			/** @var File $file */
-			$rootFolder = $this->rootFolder;
 			$share = $this->shareManager->getShareByToken($shareToken);
 			$updatable = (bool)($share->getPermissions() & \OCP\Constants::PERMISSION_UPDATE);
 			$hideDownload = $share->getHideDownload();
@@ -89,7 +88,6 @@ class TokenManager {
 				throw $e;
 			}
 		} else {
-			$rootFolder = $this->rootFolder;
 			// no active user login while generating the token
 			// this is required during WopiPutRelativeFile
 			if (is_null($editoruid)) {
@@ -111,7 +109,7 @@ class TokenManager {
 			}
 		}
 		/** @var File $file */
-		$file = $rootFolder->getFirstNodeById($fileId);
+		$file = ($userFolder ?? $this->rootFolder)->getFirstNodeById($fileId);
 		// If its a public share, use the owner from the share, otherwise check the file object
 		if (is_null($owneruid)) {
 			$owner = $file->getOwner();
