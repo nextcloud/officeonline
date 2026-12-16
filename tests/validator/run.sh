@@ -25,7 +25,7 @@ base_url="${OFFICEONLINE_TEST_BASE_URL:-http://localhost}"
 image=officeonline-wopi-validator
 # Tests passing today. A test whose feature CheckFileInfo stops advertising is skipped,
 # not failed, so this catches that. Raise it when more tests pass.
-min_passed=27
+min_passed=33
 
 app_php() {
 	if [ -z "${OFFICEONLINE_IT_CONTAINER:-}" ]; then
