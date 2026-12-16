@@ -1,0 +1,109 @@
+# Runs Microsoft's WOPI validator (tests/validator/run.sh) against the WOPI
+# endpoints. Kept apart from the phpunit-*.yml workflows, which follow the organization's
+# templates (https://github.com/nextcloud/.github).
+#
+# SPDX-FileCopyrightText: 2026 Nextcloud GmbH and Nextcloud contributors
+# SPDX-License-Identifier: MIT
+
+name: WOPI validator
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/wopi-validator.yml'
+      - 'appinfo/**'
+      - 'lib/**'
+      - 'tests/validator/**'
+      - 'composer.json'
+      - 'composer.lock'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: wopi-validator-${{ github.head_ref || github.run_id }}
+  cancel-in-progress: true
+
+jobs:
+  versions:
+    runs-on: ubuntu-latest-low
+
+    outputs:
+      php-max: ${{ steps.versions.outputs.php-max }}
+      server-max: ${{ steps.versions.outputs.branches-max }}
+
+    steps:
+      - name: Checkout app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Get version matrix
+        id: versions
+        uses: nextcloud-libraries/nextcloud-version-matrix@cd0211ffcef1065e2020cd579e4843b8746e7a58 # v1.3.3
+
+  wopi-validator:
+    runs-on: ubuntu-latest
+
+    needs: versions
+
+    name: WOPI validator PHP ${{ needs.versions.outputs.php-max }} Nextcloud ${{ needs.versions.outputs.server-max }}
+
+    steps:
+      - name: Checkout server
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          submodules: true
+          repository: nextcloud/server
+          ref: ${{ needs.versions.outputs.server-max }}
+
+      - name: Checkout app
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          path: apps/officeonline
+
+      - name: Set up php ${{ needs.versions.outputs.php-max }}
+        uses: shivammathur/setup-php@f3e473d116dcccaddc5834248c87452386958240 # 2.37.2
+        with:
+          php-version: ${{ needs.versions.outputs.php-max }}
+          extensions: bz2, ctype, curl, dom, fileinfo, gd, iconv, intl, json, libxml, mbstring, openssl, pcntl, posix, session, simplexml, xmlreader, xmlwriter, zip, zlib, sqlite, pdo_sqlite
+          coverage: none
+          ini-file: development
+          # Temporary workaround for missing pcntl_* in PHP 8.3
+          ini-values: disable_functions=
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Remove nextcloud/ocp
+        working-directory: apps/officeonline
+        run: composer remove nextcloud/ocp --dev --no-scripts
+
+      - name: Install composer dependencies
+        uses: ramsey/composer-install@65e4f84970763564f46a70b8a54b90d033b3bdda # 4.0.0
+        with:
+          working-directory: apps/officeonline
+
+      - name: Set up Nextcloud
+        run: |
+          mkdir data
+          ./occ maintenance:install --verbose --database=sqlite --admin-user admin --admin-pass admin
+          ./occ app:enable --force officeonline
+
+      - name: Run Nextcloud
+        env:
+          PHP_CLI_SERVER_WORKERS: 4
+        run: php -S localhost:8080 &
+
+      - name: WOPI validator
+        working-directory: apps/officeonline
+        env:
+          NEXTCLOUD_ROOT: ${{ github.workspace }}
+          OFFICEONLINE_TEST_BASE_URL: http://localhost:8080
+        run: tests/validator/run.sh
+
+      - name: Print logs
+        if: always()
+        run: cat data/nextcloud.log
