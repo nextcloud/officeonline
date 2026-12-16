@@ -9,11 +9,13 @@ namespace OCA\Officeonline\Controller;
 
 use Exception;
 use OCA\Officeonline\AppConfig;
+use OCA\Officeonline\AuditLog\Operation;
 use OCA\Officeonline\WOPI\DiscoveryManager;
 use OCP\AppFramework\Controller;
 use OCP\AppFramework\Http;
 use OCP\AppFramework\Http\DataResponse;
 use OCP\AppFramework\Http\JSONResponse;
+use OCP\EventDispatcher\IEventDispatcher;
 use OCP\IL10N;
 use OCP\IRequest;
 use Psr\Log\LoggerInterface;
@@ -29,12 +31,14 @@ class SettingsController extends Controller {
 	/** @var LoggerInterface */
 	private $logger;
 
-	public function __construct($appName,
+	public function __construct(
+		$appName,
 		IRequest $request,
 		IL10N $l10n,
 		AppConfig $appConfig,
 		DiscoveryManager $discoveryManager,
 		LoggerInterface $logger,
+		private IEventDispatcher $eventDispatcher,
 	) {
 		parent::__construct($appName, $request);
 		$this->l10n = $l10n;
@@ -83,36 +87,48 @@ class SettingsController extends Controller {
 		$external_apps,
 		$canonical_webroot): JSONResponse {
 		$message = $this->l10n->t('Saved');
+		$changedKeys = [];
 
-		if ($wopi_url !== null) {
-			$this->appConfig->setAppValue('wopi_url', $wopi_url);
+		if ($wopi_url !== null && $this->updateAppValue('wopi_url', $wopi_url)) {
+			$changedKeys[] = 'wopi_url';
 		}
 
-		if ($disable_certificate_verification !== null) {
-			$this->appConfig->setAppValue(
-				'disable_certificate_verification',
-				$disable_certificate_verification === true ? 'yes' : ''
-			);
+		if ($disable_certificate_verification !== null && $this->updateAppValue(
+			'disable_certificate_verification',
+			$disable_certificate_verification === true ? 'yes' : ''
+		)) {
+			$changedKeys[] = 'disable_certificate_verification';
 		}
 
-		if ($edit_groups !== null) {
-			$this->appConfig->setAppValue('edit_groups', $edit_groups);
+		if ($edit_groups !== null && $this->updateAppValue('edit_groups', $edit_groups)) {
+			$changedKeys[] = 'edit_groups';
 		}
 
-		if ($use_groups !== null) {
-			$this->appConfig->setAppValue('use_groups', $use_groups);
+		if ($use_groups !== null && $this->updateAppValue('use_groups', $use_groups)) {
+			$changedKeys[] = 'use_groups';
 		}
 
-		if ($doc_format !== null) {
-			$this->appConfig->setAppValue('doc_format', $doc_format);
+		if ($doc_format !== null && $this->updateAppValue('doc_format', $doc_format)) {
+			$changedKeys[] = 'doc_format';
 		}
 
-		if ($external_apps !== null) {
-			$this->appConfig->setAppValue('external_apps', $external_apps);
+		if ($external_apps !== null && $this->updateAppValue('external_apps', $external_apps)) {
+			$changedKeys[] = 'external_apps';
 		}
 
-		if ($canonical_webroot !== null) {
-			$this->appConfig->setAppValue('canonical_webroot', $canonical_webroot);
+		if ($canonical_webroot !== null && $this->updateAppValue('canonical_webroot', $canonical_webroot)) {
+			$changedKeys[] = 'canonical_webroot';
+		}
+
+		if ($changedKeys !== []) {
+			$this->eventDispatcher->dispatchTyped(Operation::AdminSettingsUpdated->event(
+				'Office Online settings were changed: %s; server URL %s, certificate verification disabled %s',
+				[
+					'changedKeys' => implode(', ', $changedKeys),
+					'wopiUrl' => $this->appConfig->getAppValue('wopi_url'),
+					'certificateVerificationDisabled' => $this->appConfig->getAppValue('disable_certificate_verification') === 'yes' ? 'yes' : 'no',
+				],
+			));
 		}
 
 		$this->discoveryManager->refretch();
@@ -123,5 +139,14 @@ class SettingsController extends Controller {
 		];
 
 		return new JSONResponse($response);
+	}
+
+	/**
+	 * Stores the value and returns whether it differs from the stored one.
+	 */
+	private function updateAppValue(string $key, string $value): bool {
+		$changed = ($this->appConfig->getAppValue($key) ?? '') !== $value;
+		$this->appConfig->setAppValue($key, $value);
+		return $changed;
 	}
 }
