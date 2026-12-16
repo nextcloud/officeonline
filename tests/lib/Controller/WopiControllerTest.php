@@ -46,12 +46,12 @@ class WopiControllerTest extends TestCase {
 	}
 
 	/**
-	 * A controller for file 42 with a writable token, where the WOPI lock
-	 * table holds $lock.
+	 * A controller for file 42 of $fileSize bytes with a writable token, where
+	 * the WOPI lock table holds $lock.
 	 *
 	 * @param array<string, string> $headers
 	 */
-	private function createController(array $headers, ?WopiLock $lock): WopiController {
+	private function createController(array $headers, ?WopiLock $lock, int $fileSize = 0): WopiController {
 		$wopi = new Wopi();
 		$wopi->setFileid(42);
 		$wopi->setCanwrite(true);
@@ -68,7 +68,10 @@ class WopiControllerTest extends TestCase {
 
 		// IUserFolder only exists on newer servers
 		$userFolder = $this->createMock(interface_exists(IUserFolder::class) ? IUserFolder::class : Folder::class);
-		$userFolder->method('getFirstNodeById')->with(42)->willReturn($this->createMock(File::class));
+		$file = $this->createMock(File::class);
+		$file->method('getSize')->willReturn($fileSize);
+		$file->method('getMTime')->willReturn(1700000000);
+		$userFolder->method('getFirstNodeById')->with(42)->willReturn($file);
 		$rootFolder = $this->createMock(IRootFolder::class);
 		$rootFolder->method('getUserFolder')->willReturn($userFolder);
 
@@ -128,6 +131,46 @@ class WopiControllerTest extends TestCase {
 
 		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
 		$this->assertSame('current-lock', $response->getHeaders()['X-WOPI-Lock']);
+	}
+
+	public function testPutFileWithLockMismatchReturnsConflict(): void {
+		$this->lockManager->expects($this->never())->method('runInScope');
+
+		$response = $this->createController(['X-WOPI-Lock' => 'other-lock'], $this->wopiLock('current-lock'), 100)
+			->putFile('42', 'token');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame('current-lock', $response->getHeaders()['X-WOPI-Lock']);
+	}
+
+	public function testPutFileOnUnlockedNonEmptyFileReturnsConflict(): void {
+		$this->lockManager->expects($this->never())->method('runInScope');
+
+		$response = $this->createController([], null, 100)
+			->putFile('42', 'token');
+
+		$this->assertSame(Http::STATUS_CONFLICT, $response->getStatus());
+		$this->assertSame('', $response->getHeaders()['X-WOPI-Lock']);
+	}
+
+	public static function dataPutFileWrites(): array {
+		return [
+			'matching lock on a non-empty file' => [['X-WOPI-Lock' => 'current-lock'], 'current-lock', 100],
+			'no lock on an empty file' => [[], null, 0],
+		];
+	}
+
+	/**
+	 * @dataProvider dataPutFileWrites
+	 * @param array<string, string> $headers
+	 */
+	public function testPutFileWrites(array $headers, ?string $lock, int $fileSize): void {
+		$this->lockManager->expects($this->once())->method('runInScope');
+
+		$response = $this->createController($headers, $lock === null ? null : $this->wopiLock($lock), $fileSize)
+			->putFile('42', 'token');
+
+		$this->assertSame(Http::STATUS_OK, $response->getStatus());
 	}
 
 	public function testUnlockReleasesAppLockWhenNoWopiLockIsLeft(): void {

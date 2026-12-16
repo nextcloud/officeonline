@@ -4,12 +4,6 @@
 # WOPI validator test cases that fail today, one name per line. tests/validator/run.sh
 # fails on a failure missing here and on a name here that no longer fails.
 
-# PutFile doesn't check the WOPI lock: a mismatched lock or an unlocked non-empty file is
-# written with 200 instead of refused with 409
-# https://github.com/nextcloud/officeonline/issues/825
-LockMismatchOnPutFileRequest
-PutUnlockedFileNotZeroBytes
-
 # The app doesn't verify WOPI proof keys
 ProofKeys.CurrentInvalid.OldValidSignedWithOldKey
 ProofKeys.CurrentInvalid.OldInvalid

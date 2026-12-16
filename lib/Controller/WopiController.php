@@ -571,6 +571,15 @@ class WopiController extends Controller {
 				$this->rootFolder->newFile($path);
 				$file = $this->rootFolder->get($path);
 			} else {
+				// A locked file needs the matching lock; an unlocked one is only written while empty
+				$lck = $this->request->getHeader('X-WOPI-Lock');
+				$fLock = $this->lockMapper->find($wopi->getFileid());
+				if (($fLock !== null && $fLock->getValue() !== $lck) || ($fLock === null && $file->getSize() > 0)) {
+					$result = new JSONResponse([], Http::STATUS_CONFLICT);
+					$result->addHeader('X-WOPI-Lock', $fLock?->getValue() ?? '');
+					return $result;
+				}
+
 				$wopiHeaderTime = $this->request->getHeader('X-LOOL-WOPI-Timestamp');
 
 				if (!empty($wopiHeaderTime) && $wopiHeaderTime !== Helper::toISO8601($file->getMTime() ?? 0)) {
