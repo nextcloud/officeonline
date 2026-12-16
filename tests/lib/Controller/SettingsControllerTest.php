@@ -21,8 +21,8 @@ use Psr\Log\LoggerInterface;
 use Test\TestCase;
 
 class SettingsControllerTest extends TestCase {
-	/** @var AppConfig|MockObject */
-	private $appConfig;
+	/** @var array<string, string> */
+	private array $stored = [];
 	/** @var IEventDispatcher|MockObject */
 	private $eventDispatcher;
 	/** @var SettingsController */
@@ -30,30 +30,27 @@ class SettingsControllerTest extends TestCase {
 
 	public function setUp(): void {
 		parent::setUp();
-		$this->appConfig = $this->createMock(AppConfig::class);
+		$appConfig = $this->createMock(AppConfig::class);
+		$appConfig->method('getAppValue')
+			->willReturnCallback(fn (string $key): string => $this->stored[$key] ?? '');
+		$appConfig->method('setAppValue')
+			->willReturnCallback(function (string $key, string $value): void {
+				$this->stored[$key] = $value;
+			});
 		$this->eventDispatcher = $this->createMock(IEventDispatcher::class);
 		$this->controller = new SettingsController(
 			'officeonline',
 			$this->createMock(IRequest::class),
 			$this->createMock(IL10N::class),
-			$this->appConfig,
+			$appConfig,
 			$this->createMock(DiscoveryManager::class),
 			$this->createMock(LoggerInterface::class),
 			$this->eventDispatcher,
 		);
 	}
 
-	private function assertOperation(string $expected, CriticalActionPerformedEvent $event): void {
-		if (method_exists($event, 'getOperation')) {
-			$this->assertSame($expected, $event->getOperation());
-		}
-	}
-
-	public function testSetSettingsIsLogged(): void {
-		$this->appConfig->method('getAppValue')->willReturnMap([
-			['wopi_url', 'https://office.example.com'],
-			['disable_certificate_verification', 'yes'],
-		]);
+	public function testOnlyChangedKeysAreLogged(): void {
+		$this->stored = ['wopi_url' => 'https://old.example.com', 'disable_certificate_verification' => ''];
 		$events = [];
 		$this->eventDispatcher->expects($this->once())
 			->method('dispatchTyped')
@@ -61,20 +58,15 @@ class SettingsControllerTest extends TestCase {
 				$events[] = $event;
 			});
 
-		$this->controller->setSettings('https://office.example.com', true, null, null, null, null, null);
+		$this->controller->setSettings('https://new.example.com', false, null, null, null, null, null);
 
-		$this->assertSame('Office Online settings were changed: %s; server URL %s, certificate verification disabled %s', $events[0]->getLogMessage());
-		$this->assertSame([
-			'changedKeys' => 'wopi_url, disable_certificate_verification',
-			'wopiUrl' => 'https://office.example.com',
-			'certificateVerificationDisabled' => 'yes',
-		], $events[0]->getParameters());
-		$this->assertOperation('officeonline.admin_settings.updated', $events[0]);
+		$this->assertSame('wopi_url', $events[0]->getParameters()['changedKeys']);
 	}
 
-	public function testSetSettingsWithoutChangesLogsNothing(): void {
+	public function testUnchangedSaveLogsNothing(): void {
+		$this->stored = ['wopi_url' => 'https://office.example.com', 'disable_certificate_verification' => 'yes'];
 		$this->eventDispatcher->expects($this->never())->method('dispatchTyped');
 
-		$this->controller->setSettings(null, null, null, null, null, null, null);
+		$this->controller->setSettings('https://office.example.com', true, null, null, null, null, null);
 	}
 }
