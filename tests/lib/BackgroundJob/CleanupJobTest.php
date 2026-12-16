@@ -79,8 +79,9 @@ class CleanupJobTest extends TestCase {
 			->willReturnOnConsecutiveCalls([$this->lock('a'), $this->lock('b')], [$this->lock('c')], []);
 		$deleted = [];
 		$this->wopiLockMapper->method('deleteExpiredByIds')
-			->willReturnCallback(function (array $ids, int $before) use (&$deleted): void {
+			->willReturnCallback(function (array $ids, int $before) use (&$deleted): int {
 				$deleted[] = [$ids, $before];
+				return count($ids);
 			});
 		$this->wopiMapper->method('getExpiredTokenIds')->willReturn([]);
 

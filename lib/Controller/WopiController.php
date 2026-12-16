@@ -454,7 +454,7 @@ class WopiController extends Controller {
 			// OOS sends UNLOCK with GetCurrentLock-00000000-0000-0000-0000-000000000000
 			// instead of GET_LOCK it seems, so we cannot always unlock
 			$fLock = $this->lockMapper->find($wopi->getFileid());
-			if ($fLock->getValue() !== $wopiLock) {
+			if ($fLock !== null && $fLock->getValue() !== $wopiLock) {
 				return new JSONResponse();
 			}
 
@@ -677,7 +677,9 @@ class WopiController extends Controller {
 					$this->lock($wopi);
 					break;
 				case 'UNLOCK':
-					$this->unlock($wopi);
+					if ($existingLock !== null) {
+						$this->unlock($wopi);
+					}
 					break;
 				case 'REFRESH_LOCK':
 					$this->refreshLock($wopi);
@@ -724,7 +726,7 @@ class WopiController extends Controller {
 					if ($fLock !== null && $lck !== $fLock->getValue()) {
 						$result = new JSONResponse([], Http::STATUS_CONFLICT);
 						$result->addHeader('X-WOPI-Lock', $fLock->getValue());
-						return result;
+						return $result;
 					}
 					$suggested = $this->request->getHeader('X-WOPI-RequestedName');
 
