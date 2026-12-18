@@ -4,6 +4,25 @@
 -->
 # Changelog
 
+## 3.4.0
+
+### Added
+
+- feat(audit): log Office Online server settings changes @AndyScherzinger [#821](https://github.com/nextcloud/officeonline/pull/821)
+
+### Fixed
+
+- fix: check the WOPI lock on PutFile @elzody [#829](https://github.com/nextcloud/officeonline/pull/829)
+- fix: ignore expired WOPI locks @elzody [#824](https://github.com/nextcloud/officeonline/pull/824)
+- fix: stale wopi sessions @elzody [#823](https://github.com/nextcloud/officeonline/pull/823)
+- perf: Use getFirstNodeById instead of getById @CarlSchwan [#733](https://github.com/nextcloud/officeonline/pull/733)
+
+### Other
+
+- test(officeonline): run Microsoft's WOPI validator against the WOPI endpoints @elzody [#822](https://github.com/nextcloud/officeonline/pull/822)
+- docs: note the Office Online Server retirement @juliusknorr [#814](https://github.com/nextcloud/officeonline/pull/814)
+- ci: Add release relay job @AndyScherzinger [#809](https://github.com/nextcloud/officeonline/pull/809)
+
 ## 3.3.0
 
 ### Fixed
